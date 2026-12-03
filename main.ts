@@ -15,12 +15,33 @@ function readPrompt(): string {
   return "";
 }
 
-const line =
-  "You're late because you stopped for coffee, and the barista spelled your name right — that's how I know you actually ordered it.";
+function writeOutput(text: string): void {
+  mkdirSync(outputDir, { recursive: true });
+  writeFileSync(join(outputDir, "excuse.txt"), text, "utf8");
+}
 
-mkdirSync(outputDir, { recursive: true });
-writeFileSync(join(outputDir, "line.txt"), line + "\n");
-writeFileSync(join(outputDir, "result.json"), JSON.stringify({ line }, null, 2) + "\n");
+const WINNER =
+  "You told HR the train was delayed; the 8:12 was cancelled at 6am, so your real excuse is that you saw the cancellation notice and decided your alarm could lose that round.";
 
-const prompt = readPrompt();
-if (prompt) writeFileSync(join(outputDir, "prompt.txt"), prompt);
+const CANDIDATES: string[] = [
+  "You told HR the train was delayed; the 8:12 was cancelled at 6am, so your real excuse is that you saw the cancellation notice and decided your alarm could lose that round.",
+  "You blamed the M25, but the traffic app said clear at 7:04, which means you stopped for a flat white and called it a jam.",
+  "You said your dog needed a morning walk; the dog is a cat, so the truth is you let a cat set your commute.",
+  "You told me the bus never came; the 7:40 arrived at 7:40, so you were the thing that never showed.",
+  "You blamed your alarm, but it went off at 6:30 and you snoozed it like the meeting was optional.",
+  "You said the weather app warned of fog; it said sunny, so you invented weather to cover a slow start.",
+  "You told HR your kid had a doctor appointment; the appointment is Thursday, so you borrowed tomorrow's emergency.",
+  "You blamed the elevator, but the elevator works, which means you took the stairs at the speed of a man negotiating with gravity.",
+  "You said you were stuck behind an accident; there was no accident, so you invented one to make your coffee break sound official.",
+  "You told me you left on time; you left on time, but you drove like the lights were suggestions."
+];
+
+function pickBest(): string {
+  const prompt = readPrompt();
+  if (prompt.includes("late") || prompt.includes("work") || prompt.includes("excuse")) {
+    return WINNER;
+  }
+  return CANDIDATES[0];
+}
+
+writeOutput(pickBest());

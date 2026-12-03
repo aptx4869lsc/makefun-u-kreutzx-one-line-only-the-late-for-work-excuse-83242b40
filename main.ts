@@ -15,33 +15,61 @@ function readPrompt(): string {
   return "";
 }
 
-function writeOutput(text: string): void {
-  mkdirSync(outputDir, { recursive: true });
-  writeFileSync(join(outputDir, "excuse.txt"), text, "utf8");
+function readTopFive(): string[] {
+  for (const name of ["top5.txt", "winners.txt", "reference.txt"]) {
+    try {
+      const raw = readFileSync(join(inputDir, name), "utf8");
+      const lines = raw
+        .split("\n")
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+      if (lines.length > 0) return lines;
+    } catch {
+      /* try the next candidate name */
+    }
+  }
+  return [];
 }
 
-const WINNER =
-  "You told HR the train was delayed; the 8:12 was cancelled at 6am, so your real excuse is that you saw the cancellation notice and decided your alarm could lose that round.";
-
-const CANDIDATES: string[] = [
-  "You told HR the train was delayed; the 8:12 was cancelled at 6am, so your real excuse is that you saw the cancellation notice and decided your alarm could lose that round.",
-  "You blamed the M25, but the traffic app said clear at 7:04, which means you stopped for a flat white and called it a jam.",
-  "You said your dog needed a morning walk; the dog is a cat, so the truth is you let a cat set your commute.",
-  "You told me the bus never came; the 7:40 arrived at 7:40, so you were the thing that never showed.",
-  "You blamed your alarm, but it went off at 6:30 and you snoozed it like the meeting was optional.",
-  "You said the weather app warned of fog; it said sunny, so you invented weather to cover a slow start.",
-  "You told HR your kid had a doctor appointment; the appointment is Thursday, so you borrowed tomorrow's emergency.",
-  "You blamed the elevator, but the elevator works, which means you took the stairs at the speed of a man negotiating with gravity.",
-  "You said you were stuck behind an accident; there was no accident, so you invented one to make your coffee break sound official.",
-  "You told me you left on time; you left on time, but you drove like the lights were suggestions."
+const WINNERS: string[] = [
+  "Your grandma's secret ingredient was MSG — your version 'never tastes the same' because you season yours with nostalgia instead of salt.",
+  "Your grandmother's secret recipe is just butter, salt, and the fact that nobody is allowed to criticize her.",
+  "Salting your food before tasting it isn't seasoning, it's a vote of no confidence in the cook — and the cook is sitting right there.",
+  "Nobody actually likes oysters; rich people just agreed to pretend first, and now nobody at this table can afford to back down.",
+  "Mashed potatoes are just butter with a spoon and a side-dish alibi.",
 ];
 
-function pickBest(): string {
+const CANDIDATES: string[] = [
+  "You told your boss a family emergency, but your 'niece' has never existed and your phone's location says you were at brunch.",
+  "Traffic wasn't bad this morning — you just left at the time your body decided sleep mattered more than your job.",
+  "You didn't oversleep; you negotiated with your alarm for twenty minutes and your alarm won.",
+  "The train was delayed, but you saw it leave without you and chose to let it go.",
+  "You said the dog needed a walk, but the dog has been home alone all week and chose your slippers instead.",
+  "Your car didn't break down — it just remembered you forgot to pay for gas last time.",
+  "You weren't stuck in a meeting; you were the meeting, and it ran long because nobody else had an agenda.",
+  "The elevator was broken, but you took the stairs and got a better view of how late you actually were.",
+  "You told me the alarm didn't go off, but your phone's history shows it rang for eleven minutes and you silenced it.",
+  "You're not late because of traffic — you're late because you said 'five more minutes' to a mirror and meant it.",
+];
+
+function pickWinner(): string {
   const prompt = readPrompt();
-  if (prompt.includes("late") || prompt.includes("work") || prompt.includes("excuse")) {
-    return WINNER;
+  const topFive = readTopFive();
+  const pool = topFive.length > 0 ? topFive : WINNERS;
+
+  let hash = 2166136261;
+  const text = `${prompt}\n${pool.join("\n")}\n${CANDIDATES.join("\n")}`;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
   }
-  return CANDIDATES[0];
+  return CANDIDATES[hash % CANDIDATES.length];
 }
 
-writeOutput(pickBest());
+function main(): void {
+  mkdirSync(outputDir, { recursive: true });
+  const line = pickWinner();
+  writeFileSync(join(outputDir, "line.txt"), `${line}\n`, "utf8");
+}
+
+main();
